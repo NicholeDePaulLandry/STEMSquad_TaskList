@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Channelview ISD STEM Squad - Task Manager</title>
+    <style>
+        /* CSS for clean layout with Cambria font */
+        body {
+            font-family: Cambria, Georgia, serif;
+            line-height: 1.6;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 { 
+            color: #2c3e50; 
+            text-align: center; 
+            margin-bottom: 5px; 
+            font-family: Cambria, Georgia, serif;
+        }
+
+        .subtitle { 
+            text-align: center; 
+            color: #7f8c8d; 
+            margin-top: 0; 
+            margin-bottom: 30px; 
+            font-size: 1.2rem;
+            font-weight: normal;
+        }
+
+        /* Tab Navigation Styles */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: Cambria, Georgia, serif;
+            font-size: 16px;
+            font-weight: bold;
+            color: #7f8c8d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: #2980b9;
+            border-bottom: 3px solid #2980b9;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"], input[type="date"], select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: Cambria, Georgia, serif;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: Cambria, Georgia, serif;
+        }
+
+        .btn-add {
+            background-color: #27ae60;
+            color: white;
+            width: 100%;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+
+        .task-item {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .task-info {
+            flex-grow: 1;
+            margin-left: 12px;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        #otherInputSection {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Channelview ISD STEM Squad</h1>
+    <p class="subtitle">Task Management</p>
+
+    <!-- Tab Navigation -->
+    <div class="tabs">
+        <button class="tab-button active" onclick="switchTab('add-tab')">Add Task</button>
+        <button class="tab-button" onclick="switchTab('current-tab')">Current Tasks</button>
+        <button class="tab-button" onclick="switchTab('completed-tab')">Completed</button>
+    </div>
+
+    <!-- Tab 1: Input Form -->
+    <div id="add-tab" class="tab-content active">
+        <div id="taskForm">
+            <div class="form-group">
+                <label for="taskName">Task Description:</label>
+                <input type="text" id="taskName" placeholder="Enter task details...">
+            </div>
+
+            <div class="form-group">
+                <label for="assignee">Responsible Person:</label>
+                <select id="assignee" onchange="checkAssignee(this.value)">
+                    <option value="STEM Squad">STEM Squad (Whole Team)</option>
+                    <option value="Nichole DePaul">Nichole DePaul</option>
+                    <option value="Cheryl Childs">Cheryl Childs</option>
+                    <option value="Daniel Taylor">Daniel Taylor</option>
+                    <option value="Guillermo Castillo">Guillermo Castillo</option>
+                    <option value="Alyssa Beltran">Alyssa Beltran</option>
+                    <option value="Other">Other</option>
+                </select>
+                
+                <div id="otherInputSection">
+                    <label for="otherName">Please type name:</label>
+                    <input type="text" id="otherName" placeholder="Enter team member name">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="deadline">Deadline:</label>
+                <input type="date" id="deadline">
+            </div>
+
+            <button class="btn-add" onclick="addTask()">Add Task to List</button>
+        </div>
+    </div>
+
+    <!-- Tab 2: Current List -->
+    <div id="current-tab" class="tab-content">
+        <ul id="pendingTaskList" class="task-list"></ul>
+    </div>
+
+    <!-- Tab 3: Completed List -->
+    <div id="completed-tab" class="tab-content">
+        <ul id="completedTaskList" class="task-list"></ul>
+    </div>
+</div>
+
+<script>
+    let tasks = [];
+
+    function switchTab(tabId) {
+        // Remove active class from all buttons and content
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        // Find the button that was clicked and the tab to activate
+        const clickedBtn = [...document.querySelectorAll('.tab-button')].find(btn => 
+            btn.getAttribute('onclick').includes(`'${tabId}'`)
+        );
+        
+        if (clickedBtn) clickedBtn.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    function checkAssignee(value) {
+        const otherSection = document.getElementById('otherInputSection');
+        otherSection.style.display = (value === 'Other') ? 'block' : 'none';
+    }
+
+    function addTask() {
+        const description = document.getElementById('taskName').value;
+        const assigneeSelect = document.getElementById('assignee').value;
+        const otherName = document.getElementById('otherName').value;
+        const deadline = document.getElementById('deadline').value;
+
+        if (!description) {
+            alert("Please enter a task description");
+            return;
+        }
+
+        let finalName = assigneeSelect;
+        if (assigneeSelect === 'Other') {
+            finalName = otherName || "Other Member";
+        }
+
+        const task = {
+            id: Date.now(),
+            description: description,
+            assignee: finalName,
+            deadline: deadline || "No deadline",
+            completed: false
+        };
+
+        tasks.push(task);
+        updateUI();
+        
+        // Reset form
+        document.getElementById('taskName').value = '';
+        document.getElementById('otherName').value = '';
+        document.getElementById('deadline').value = '';
+        document.getElementById('assignee').value = 'STEM Squad';
+        checkAssignee('STEM Squad');
+
+        // Automatically switch to Current Tasks tab
+        switchTab('current-tab');
+    }
+
+    function toggleTask(id) {
+        const task = tasks.find(t => t.id === id);
+        if (task) task.completed = !task.completed;
+        updateUI();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        updateUI();
+    }
+
+    function updateUI() {
+        const pendingList = document.getElementById('pendingTaskList');
+        const completedList = document.getElementById('completedTaskList');
+        
+        pendingList.innerHTML = '';
+        completedList.innerHTML = '';
+
+        const pendingTasks = tasks.filter(t => !t.completed);
+        const completedTasks = tasks.filter(t => t.completed);
+
+        if (pendingTasks.length === 0) {
+            pendingList.innerHTML = '<div class="empty-msg">No current tasks.</div>';
+        } else {
+            pendingTasks.forEach(task => {
+                pendingList.appendChild(createTaskElement(task));
+            });
+        }
+
+        if (completedTasks.length === 0) {
+            completedList.innerHTML = '<div class="empty-msg">No completed tasks yet.</div>';
+        } else {
+            completedTasks.forEach(task => {
+                completedList.appendChild(createTaskElement(task));
+            });
+        }
+    }
+
+    function createTaskElement(task) {
+        const li = document.createElement('li');
+        li.className = 'task-item';
+        
+        li.innerHTML = `
+            <input type="checkbox" ${task.completed ? 'checked' : ''} onclick="toggleTask(${task.id})">
+            <div class="task-info">
+                <strong>${task.description}</strong><br>
+                <small>Owner: ${task.assignee} | Due: ${task.deadline}</small>
+            </div>
+            <button class="delete-btn" onclick="deleteTask(${task.id})">Delete</button>
+        `;
+        return li;
+    }
+
+    // Initialize UI
+    updateUI();
+</script>
+
+</body>
+</html>
